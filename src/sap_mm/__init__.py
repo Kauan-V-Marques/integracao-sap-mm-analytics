@@ -1,0 +1,1 @@
+"""SAP MM-style analytics."""
