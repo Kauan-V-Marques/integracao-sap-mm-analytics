@@ -169,8 +169,11 @@ CHECKS: tuple[Check, ...] = (
         "  SELECT material, plant, storage_location, sum(signed_qty) AS qty "
         "  FROM stg_goods_movement GROUP BY ALL) g "
         "USING (material, plant, storage_location) "
-        "WHERE s.material IS NOT NULL AND abs(COALESCE(g.qty, 0) - (s.unrestricted_qty "
-        "+ s.quality_inspection_qty + s.blocked_qty)) > 0.001",
+        # Movements without a MARD row count as a difference too, except those of
+        # materials missing from MARA, which fk_mseg_mara already reports.
+        "WHERE (s.plant IS NOT NULL OR material IN (SELECT ltrim(MATNR, '0') FROM raw_mara)) "
+        "AND abs(COALESCE(g.qty, 0) - COALESCE(s.unrestricted_qty "
+        "+ s.quality_inspection_qty + s.blocked_qty, 0)) > 0.001",
     ),
     Check(
         "valuation_reconciliation",

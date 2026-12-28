@@ -182,7 +182,7 @@ ruff check . && ruff format --check .
 pytest
 ```
 
-32 tests. The most important ones use `tests/mini_dataset.py`, a small hand-written extract
+33 tests. The most important ones use `tests/mini_dataset.py`, a small hand-written extract
 (6 PO lines, 12 movements) where every KPI was calculated by hand: on-time / in-full / OTIF per
 line (including a partial delivery, a return after receipt, a line not yet due and a deleted
 item), lead time, the grace-days parameter, month-end stock, turnover, coverage, ABC/XYZ and

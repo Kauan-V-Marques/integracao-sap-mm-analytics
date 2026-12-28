@@ -1,3 +1,5 @@
+import csv
+
 from tests_helpers import write_mini_with
 
 from sap_mm.etl import run_etl
@@ -30,6 +32,23 @@ def test_stock_mismatch_is_blocking(tmp_path):
     blocking = blocking_failures(run_checks(con))
     # MARD and MBEW were both changed, so only the movement reconciliation breaks
     assert blocking["check"].tolist() == ["stock_reconciliation"]
+    con.close()
+
+
+def test_movements_in_a_location_missing_from_mard_are_blocking(tmp_path):
+    raw = write_mini_with(tmp_path)
+    with (raw / "MSEG.csv").open(newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    # opening balance posted to storage location 0009, which has no MARD row
+    rows.append({**rows[0], "MBLNR": "4900000099", "LGORT": "0009"})
+    with (raw / "MSEG.csv").open("w", newline="") as fh:
+        writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    con = run_etl(raw)
+    r = results(con)
+    assert r.loc["stock_reconciliation", "rows"] == 1
+    assert r.loc["stock_reconciliation", "status"] == "FAIL"
     con.close()
 
 
